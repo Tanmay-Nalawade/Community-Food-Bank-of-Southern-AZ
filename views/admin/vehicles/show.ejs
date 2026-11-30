@@ -17,6 +17,12 @@
     <div class="vehicle-detail__card">
       <h2 class="vehicle-detail__section-title">Vehicle details</h2>
       <form class="auth-form" action="/admin/vehicles/<%= vehicle.id %>?_method=PUT" method="POST">
+        <div class="auth-form__group">
+          <label class="auth-form__label" for="photoUrl">Photo URL (optional)</label>
+          <input class="auth-form__input" type="url" id="photoUrl" name="photoUrl" maxlength="2000" value="<%= vehicle.photoUrl %>" placeholder="https://example.com/vehicle-photo.jpg" />
+          <p class="admin-hint">Use an HTTPS image URL. Clear this field to remove the photo.</p>
+        </div>
+
         <div class="auth-form__row">
           <div class="auth-form__group">
             <label class="auth-form__label" for="make">Make</label>
