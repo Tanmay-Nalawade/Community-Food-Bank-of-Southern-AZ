@@ -131,6 +131,9 @@ User.init(
     },
     isActive: { type: DataTypes.BOOLEAN, allowNull: false, defaultValue: true },
     deletedAt: { type: DataTypes.DATE },
+    failedLoginCount: { type: DataTypes.INTEGER, allowNull: false, defaultValue: 0 },
+    failedLoginWindowAt: { type: DataTypes.DATE },
+    lockedUntil: { type: DataTypes.DATE },
     // New sign-ups wait for an Admin to approve them before they can log in.
     isApproved: { type: DataTypes.BOOLEAN, allowNull: false, defaultValue: false },
     approvedAt: { type: DataTypes.DATE },
