@@ -19,4 +19,17 @@ function createAuthRateLimiter(redirectPath) {
   });
 }
 
-module.exports = { createAuthRateLimiter };
+// Independent per-IP limit reduces distributed guessing without revealing
+// whether the submitted account exists. The account lock is database-backed.
+const loginLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  max: 30,
+  standardHeaders: true,
+  legacyHeaders: false,
+  handler: (req, res) => {
+    req.flash("error", "Too many login attempts. Please wait a while before trying again.");
+    res.redirect("/login");
+  },
+});
+
+module.exports = { createAuthRateLimiter, loginLimiter };
