@@ -9,6 +9,7 @@ const {
   syncVehicleKeyName,
 } = require("../../services/keycafe/vehicleKeySync");
 const { notifyVehicleIssues } = require("../../services/email/issueNotifications");
+const { photoUrlSchema } = require("../../validators/vehicle");
 
 const BY_NAME = [["make", "ASC"], ["model", "ASC"]];
 
@@ -197,6 +198,15 @@ exports.update = async (req, res) => {
 
   if (!vehicle) {
     return renderError(res, 404, "Vehicle not found.");
+  }
+
+  if (Object.hasOwn(req.body, "photoUrl")) {
+    const { error, value } = photoUrlSchema.validate(req.body.photoUrl);
+    if (error) {
+      req.flash("error", error.details[0].message);
+      return res.redirect(`/admin/vehicles/${vehicle.id}`);
+    }
+    vehicle.photoUrl = value || "";
   }
 
   const {

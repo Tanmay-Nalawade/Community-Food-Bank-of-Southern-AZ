@@ -2,7 +2,7 @@
 
 <section class="admin-page">
   <h1>Manage Users</h1>
-  <p class="vehicles-page__lead">Search accounts, change roles, and activate or deactivate access.</p>
+  <p class="vehicles-page__lead"><%= canEditRoles ? "Manage accounts, roles, and access." : "Manage staff accounts." %></p>
 
   <form class="admin-filters" method="GET" action="/it/users">
     <div class="admin-filters__field">
@@ -17,7 +17,7 @@
       />
     </div>
 
-    <div class="admin-filters__field">
+    <% if (canEditRoles) { %><div class="admin-filters__field">
       <label class="auth-form__label" for="role">Role</label>
       <select class="auth-form__input" id="role" name="role">
         <option value="">All roles</option>
@@ -25,7 +25,7 @@
           <option value="<%= option %>" <%= role === option ? "selected" : "" %>><%= option %></option>
         <% }) %>
       </select>
-    </div>
+    </div><% } %>
 
     <button class="action-btn action-btn--primary admin-filters__submit" type="submit">Search</button>
     <% if (q || role) { %>

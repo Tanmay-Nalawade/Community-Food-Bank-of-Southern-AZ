@@ -1,26 +1,28 @@
 const passport = require("passport");
 const { Op } = require("sequelize");
-const { User, Reservation, ActivityLog } = require("../models");
+const { sequelize, User, Reservation, ActivityLog } = require("../models");
 const { landingPathForRole } = require("../middleware/auth");
 const { issueToken, hashToken } = require("../utils/authTokens");
 const {
   sendVerificationEmail,
-  sendPasswordResetEmail,
 } = require("../services/email/accountNotifications");
+const { sendPasswordReset } = require("../services/passwordReset");
+const { lockUserById } = require("../services/userLock");
 
 const VERIFICATION_TOKEN_TTL_MS = 24 * 60 * 60 * 1000;
-const RESET_TOKEN_TTL_MS = 60 * 60 * 1000;
 
 function findByEmail(email) {
   return User.findOne({ where: { email: String(email || "").trim().toLowerCase() } });
 }
 
-function findByPasswordResetToken(token) {
+function findByPasswordResetToken(token, options = {}) {
   return User.findOne({
     where: {
       passwordResetTokenHash: hashToken(token),
       passwordResetExpiresAt: { [Op.gt]: new Date() },
+      deletedAt: null,
     },
+    ...options,
   });
 }
 
@@ -168,12 +170,8 @@ exports.forgotPasswordForm = (req, res) => {
 exports.forgotPasswordSubmit = async (req, res) => {
   const user = await findByEmail(req.body.email);
 
-  if (user) {
-    const { token, tokenHash, expiresAt } = issueToken(RESET_TOKEN_TTL_MS);
-    user.passwordResetTokenHash = tokenHash;
-    user.passwordResetExpiresAt = expiresAt;
-    await user.save();
-    await sendPasswordResetEmail(user, token);
+  if (user && !user.deletedAt) {
+    await sendPasswordReset(user);
   }
 
   req.flash("success", "If that email has an account, we've sent a password reset link.");
@@ -201,17 +199,27 @@ exports.resetPasswordForm = async (req, res) => {
 };
 
 exports.resetPasswordSubmit = async (req, res) => {
-  const user = await findByPasswordResetToken(req.params.token);
+  const candidate = await findByPasswordResetToken(req.params.token);
+  const reset = candidate && await sequelize.transaction(async (transaction) => {
+    await lockUserById(candidate.id, transaction);
+    // Re-check the token after obtaining the lock: it may have been used,
+    // replaced, expired, or cleared by account deletion in the meantime.
+    const user = await findByPasswordResetToken(req.params.token, { transaction });
+    if (!user || user.id !== candidate.id) return false;
+    await user.setPassword(req.body.password);
+    user.passwordResetTokenHash = null;
+    user.passwordResetExpiresAt = null;
+    user.failedLoginCount = 0;
+    user.failedLoginWindowAt = null;
+    user.lockedUntil = null;
+    await user.save({ transaction });
+    return true;
+  });
 
-  if (!user) {
+  if (!reset) {
     req.flash("error", "That reset link is invalid or has expired. Please request a new one.");
     return res.redirect("/forgot-password");
   }
-
-  await user.setPassword(req.body.password);
-  user.passwordResetTokenHash = null;
-  user.passwordResetExpiresAt = null;
-  await user.save();
 
   req.flash("success", "Your password has been reset. Please log in.");
   res.redirect("/login");

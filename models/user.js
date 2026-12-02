@@ -2,6 +2,7 @@ const crypto = require("crypto");
 const { promisify } = require("util");
 const { DataTypes, Model, UniqueConstraintError } = require("sequelize");
 const { sequelize } = require("../config/db");
+const { lockUserByEmail } = require("../services/userLock");
 
 const pbkdf2 = promisify(crypto.pbkdf2);
 
@@ -16,6 +17,8 @@ const pbkdf2 = promisify(crypto.pbkdf2);
 const HASH_ALGORITHM = "pbkdf2_sha256";
 const HASH_ITERATIONS = 600000; // OWASP 2023 recommendation for PBKDF2-SHA256
 const HASH_KEYLEN = 32;
+const LOGIN_WINDOW_MS = 15 * 60 * 1000;
+const LOGIN_FAILURE_LIMIT = 5;
 
 // Same messages the old passport-local-mongoose errorMessages option used.
 const AUTH_ERRORS = {
@@ -77,18 +80,44 @@ class User extends Model {
   // Looks up by email with the password hash included and verifies it.
   // Resolves to the user, or null for an unknown email / wrong password —
   // deliberately indistinguishable to the caller.
-  static async authenticate(email, password) {
-    const user = await this.scope("withSecrets").findOne({
-      where: { email: String(email || "").trim().toLowerCase() },
+  static async authenticate(email, password, { ip } = {}) {
+    const normalizedEmail = String(email || "").trim().toLowerCase();
+    return sequelize.transaction(async (transaction) => {
+      const id = await lockUserByEmail(normalizedEmail, transaction);
+      if (!id) return null;
+      const user = await this.scope("withSecrets").findByPk(id, { transaction });
+      if (!user || user.deletedAt || !user.isActive) return null;
+
+      const now = new Date();
+      if (user.lockedUntil && user.lockedUntil > now) return null;
+      const valid = await verifyPassword(password, user.passwordHash);
+      if (!valid) {
+        if (!user.failedLoginWindowAt || now - user.failedLoginWindowAt >= LOGIN_WINDOW_MS || user.lockedUntil) {
+          user.failedLoginCount = 0;
+          user.failedLoginWindowAt = now;
+          user.lockedUntil = null;
+        }
+        user.failedLoginCount += 1;
+        if (user.failedLoginCount >= LOGIN_FAILURE_LIMIT) {
+          user.lockedUntil = new Date(now.getTime() + LOGIN_WINDOW_MS);
+          await sequelize.models.ActivityLog.create({
+            userId: user.id, action: "LoginLocked", detail: "Account locked after failed login attempts", ip,
+          }, { transaction });
+        }
+        await user.save({ fields: ["failedLoginCount", "failedLoginWindowAt", "lockedUntil"], transaction });
+        return null;
+      }
+      user.failedLoginCount = 0;
+      user.failedLoginWindowAt = null;
+      user.lockedUntil = null;
+      const fields = ["failedLoginCount", "failedLoginWindowAt", "lockedUntil"];
+      if (needsRehash(user.passwordHash)) {
+        await user.setPassword(password);
+        fields.push("passwordHash");
+      }
+      await user.save({ fields, transaction });
+      return user;
     });
-    if (!user || !(await verifyPassword(password, user.passwordHash))) {
-      return null;
-    }
-    if (needsRehash(user.passwordHash)) {
-      await user.setPassword(password);
-      await user.save({ fields: ["passwordHash"] });
-    }
-    return user;
   }
 
   async setPassword(password) {
@@ -130,6 +159,10 @@ User.init(
       defaultValue: "Staff",
     },
     isActive: { type: DataTypes.BOOLEAN, allowNull: false, defaultValue: true },
+    deletedAt: { type: DataTypes.DATE },
+    failedLoginCount: { type: DataTypes.INTEGER, allowNull: false, defaultValue: 0 },
+    failedLoginWindowAt: { type: DataTypes.DATE },
+    lockedUntil: { type: DataTypes.DATE },
     // New sign-ups wait for an Admin to approve them before they can log in.
     isApproved: { type: DataTypes.BOOLEAN, allowNull: false, defaultValue: false },
     approvedAt: { type: DataTypes.DATE },

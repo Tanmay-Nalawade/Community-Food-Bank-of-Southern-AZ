@@ -3,7 +3,7 @@ const router = express.Router();
 const { requireLogin } = require("../middleware/auth");
 const { wrapControllerAsync } = require("../utils/asyncHandler");
 const { validateBody } = require("../middleware/validate");
-const { createAuthRateLimiter } = require("../middleware/rateLimit");
+const { createAuthRateLimiter, loginLimiter } = require("../middleware/rateLimit");
 const {
   loginSchema,
   registerSchema,
@@ -18,7 +18,7 @@ const resendVerificationLimiter = createAuthRateLimiter("/verify-email/pending")
 
 router.get("/", requireLogin, users.home);
 router.get("/login", users.login);
-router.post("/login", validateBody(loginSchema, { redirect: "/login" }), users.login);
+router.post("/login", loginLimiter, validateBody(loginSchema, { redirect: "/login" }), users.login);
 router.get("/register", users.register);
 router.post(
   "/register",

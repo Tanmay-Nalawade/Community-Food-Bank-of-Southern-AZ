@@ -11,7 +11,7 @@
       <p class="vehicle-detail__empty">
         You can't change your own role or active status here. Ask another IT Admin to make this change.
       </p>
-    <% } else { %>
+    <% } else if (canEditRoles) { %>
       <form class="auth-form" action="/it/users/<%= editUser.id %>?_method=PUT" method="POST">
         <div class="auth-form__group">
           <label class="auth-form__label" for="role">Role</label>
@@ -40,4 +40,24 @@
       </form>
     <% } %>
   </div>
+
+  <% if (!isSelf) { %>
+    <div class="auth-card auth-card--wide admin-edit-card">
+      <h2>Account actions</h2>
+      <% if (editUser.lockedUntil && new Date(editUser.lockedUntil) > new Date()) { %>
+        <p>Login is temporarily locked until <%= fmt.dateTime(editUser.lockedUntil) %>.</p>
+        <form action="/it/users/<%= editUser.id %>/unlock" method="POST">
+          <button class="action-btn action-btn--edit" type="submit">Unlock account</button>
+        </form>
+      <% } %>
+      <p>Send a one-hour password reset link to <%= editUser.email %>. The account holder chooses the new password.</p>
+      <form action="/it/users/<%= editUser.id %>/reset-password" method="POST">
+        <button class="action-btn action-btn--edit" type="submit">Send password reset link</button>
+      </form>
+      <p>Deleting removes account access and identifying account details. Trip and activity history are retained. Resolve all pending, reserved, or active bookings first.</p>
+      <form action="/it/users/<%= editUser.id %>/delete" method="POST" data-confirm="Delete this account? This cannot be undone. Trip and activity history will be retained.">
+        <button class="admin-table__btn admin-table__btn--delete" type="submit">Delete account</button>
+      </form>
+    </div>
+  <% } %>
 </section>

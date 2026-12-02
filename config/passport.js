@@ -3,9 +3,9 @@ const LocalStrategy = require("passport-local").Strategy;
 const { User } = require("../models");
 
 passport.use(
-  new LocalStrategy({ usernameField: "email" }, async (email, password, done) => {
+  new LocalStrategy({ usernameField: "email", passReqToCallback: true }, async (req, email, password, done) => {
     try {
-      const user = await User.authenticate(email, password);
+      const user = await User.authenticate(email, password, { ip: req.ip });
       if (!user) {
         return done(null, false, { message: User.AUTH_ERRORS.incorrect });
       }

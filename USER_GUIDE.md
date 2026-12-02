@@ -1,6 +1,6 @@
 # Motor Pool App — User Guide
 
-This app is how staff book shared vehicles, pick up/return keys, and report on trips. Admins manage the fleet and bookings; IT Admins manage accounts.
+This app is how staff book shared vehicles, pick up/return keys, and report on trips. Admins manage the fleet, bookings, and staff accounts; IT Admins manage all accounts.
 
 ## Getting an account
 
@@ -11,6 +11,8 @@ This app is how staff book shared vehicles, pick up/return keys, and report on t
 5. Wait for approval. Once your email is verified, an Admin reviews your account. You'll get an email when it's approved, and you can log in from then on.
 
 **Forgot your password?** Click **Forgot password?** on the log-in page, check your email for a reset link, and choose a new password.
+
+After five incorrect passwords within 15 minutes, sign-in is temporarily locked for 15 minutes. You can wait, reset your password using the emailed link, or ask an administrator to unlock your account. The login page uses the same error for an incorrect password and a locked account.
 
 ## Booking a vehicle (Staff)
 
@@ -51,11 +53,12 @@ If you're an Admin or IT Admin, the same menu lets you **View as Staff** to see 
 - **Log a trip** — the **+ Log a trip** button on the Admin Dashboard records a trip that happened without a booking: pick the vehicle, driver, date and times, and enter the end odometer. The start reading is filled in from the vehicle's previous trip. It's saved as a normal completed trip (marked "Logged manually"), so it appears in the Trip log, the mileage log and emailed reports, and updates the vehicle's odometer
 - **Reports** — usage and mileage summaries. To email the **Trip log** (every trip in a date range), pick the From/To dates at the bottom of the Trip log section, enter the recipient's address and click **Send** — reports are not sent automatically
 - **Drivers** (in the My Account menu) — a list of staff and their booking activity
+- **Users** — find a staff account and unlock a temporarily locked login, send a password reset link, or delete the account. Resolve its pending, reserved, and active bookings before deleting it. Deletion disables access and removes the account's name and email, while retaining trip and activity records. It cannot be undone.
 
 ## For IT Admins
 
-- **Users** — change someone's role, deactivate an account, or manually mark an email verified if a verification email didn't arrive
-- **Activity Log** — a record of logins, logouts, and role changes
+- **Users** — manage accounts of any role, unlock temporarily locked logins, send password reset links, delete accounts, change roles, deactivate accounts, or manually mark an email verified. You cannot delete, unlock, or reset your own account here; use My Account to change your password.
+- **Activity Log** — a record of logins, logouts, role changes, login lockouts, and admin unlocks
 - **API Status** — check whether the KeyCafe connection is working, and test it on demand
 - **Notifications** — choose who is emailed when something needs attention (currently: whenever an issue is reported on a vehicle — by a driver, from a Return Vehicle inspection, or by an admin). Enter one or more addresses; leave it empty to turn the email off
 

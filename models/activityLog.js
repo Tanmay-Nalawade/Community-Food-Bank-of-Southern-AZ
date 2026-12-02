@@ -7,7 +7,7 @@ ActivityLog.init(
   {
     id: { type: DataTypes.INTEGER, autoIncrement: true, primaryKey: true },
     userId: { type: DataTypes.INTEGER, allowNull: false },
-    action: { type: DataTypes.ENUM("Login", "Logout", "RoleSwitch"), allowNull: false },
+    action: { type: DataTypes.ENUM("Login", "Logout", "RoleSwitch", "LoginLocked", "LoginUnlocked"), allowNull: false },
     detail: { type: DataTypes.STRING(500), allowNull: false, defaultValue: "" },
     ip: { type: DataTypes.STRING(45) },
   },
