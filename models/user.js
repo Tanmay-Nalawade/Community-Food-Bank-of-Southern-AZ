@@ -130,6 +130,7 @@ User.init(
       defaultValue: "Staff",
     },
     isActive: { type: DataTypes.BOOLEAN, allowNull: false, defaultValue: true },
+    deletedAt: { type: DataTypes.DATE },
     // New sign-ups wait for an Admin to approve them before they can log in.
     isApproved: { type: DataTypes.BOOLEAN, allowNull: false, defaultValue: false },
     approvedAt: { type: DataTypes.DATE },
