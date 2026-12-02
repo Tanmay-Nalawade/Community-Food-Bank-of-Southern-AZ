@@ -140,3 +140,13 @@ Database changes ship as migrations and are applied automatically when the conta
 Everything the app stores is in its SQL Server database (accounts, vehicles, bookings, logs,
 settings, login sessions); nothing is written to disk inside the container. Back it up with your
 usual SQL Server backups (e.g. a scheduled `BACKUP DATABASE cfb_motor_pool`).
+
+## Login lockout
+
+Apply database migrations before starting the updated application. Five failed
+password attempts within 15 minutes lock an account for 15 minutes; a password
+reset or an authorized administrator can unlock it sooner. The account lockout
+state is stored in SQL Server and is shared by all application instances. A
+separate 30-attempt-per-15-minute IP login limit uses each app process's memory;
+deployments with multiple instances should also enforce a shared IP rate limit
+at their proxy if they need a global IP limit.
