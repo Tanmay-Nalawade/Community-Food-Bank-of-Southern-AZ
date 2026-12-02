@@ -15,6 +15,7 @@ router.get("/users/more", requireAdmin, itUserController.more);
 router.get("/users/:id/edit", requireAdmin, itUserController.edit);
 router.put("/users/:id", requireITAdmin, itUserController.update);
 router.post("/users/:id/reset-password", requireAdmin, itUserController.resetPassword);
+router.post("/users/:id/unlock", requireAdmin, itUserController.unlockAccount);
 router.post("/users/:id/delete", requireAdmin, itUserController.deleteAccount);
 
 router.get("/activity", requireITAdmin, itActivityController.index);

@@ -44,6 +44,12 @@
   <% if (!isSelf) { %>
     <div class="auth-card auth-card--wide admin-edit-card">
       <h2>Account actions</h2>
+      <% if (editUser.lockedUntil && new Date(editUser.lockedUntil) > new Date()) { %>
+        <p>Login is temporarily locked until <%= fmt.dateTime(editUser.lockedUntil) %>.</p>
+        <form action="/it/users/<%= editUser.id %>/unlock" method="POST">
+          <button class="action-btn action-btn--edit" type="submit">Unlock account</button>
+        </form>
+      <% } %>
       <p>Send a one-hour password reset link to <%= editUser.email %>. The account holder chooses the new password.</p>
       <form action="/it/users/<%= editUser.id %>/reset-password" method="POST">
         <button class="action-btn action-btn--edit" type="submit">Send password reset link</button>

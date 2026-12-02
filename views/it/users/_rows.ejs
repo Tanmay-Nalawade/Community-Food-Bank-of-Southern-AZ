@@ -10,6 +10,9 @@
         slug: user.isActive ? 'active-account' : 'inactive-account',
         label: user.isActive ? 'Active' : 'Inactive',
       }) %>
+      <% if (user.lockedUntil && new Date(user.lockedUntil) > new Date()) { %>
+        <span class="admin-table__subtext">Login locked</span>
+      <% } %>
     </td>
     <td class="admin-table__actions" data-label="Actions">
       <a class="action-btn action-btn--sm action-btn--edit" href="/it/users/<%= user.id %>/edit">Edit</a>
