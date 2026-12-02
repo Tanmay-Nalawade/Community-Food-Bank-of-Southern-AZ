@@ -5,11 +5,10 @@ const { landingPathForRole } = require("../middleware/auth");
 const { issueToken, hashToken } = require("../utils/authTokens");
 const {
   sendVerificationEmail,
-  sendPasswordResetEmail,
 } = require("../services/email/accountNotifications");
+const { sendPasswordReset } = require("../services/passwordReset");
 
 const VERIFICATION_TOKEN_TTL_MS = 24 * 60 * 60 * 1000;
-const RESET_TOKEN_TTL_MS = 60 * 60 * 1000;
 
 function findByEmail(email) {
   return User.findOne({ where: { email: String(email || "").trim().toLowerCase() } });
@@ -20,6 +19,7 @@ function findByPasswordResetToken(token) {
     where: {
       passwordResetTokenHash: hashToken(token),
       passwordResetExpiresAt: { [Op.gt]: new Date() },
+      deletedAt: null,
     },
   });
 }
@@ -168,12 +168,8 @@ exports.forgotPasswordForm = (req, res) => {
 exports.forgotPasswordSubmit = async (req, res) => {
   const user = await findByEmail(req.body.email);
 
-  if (user) {
-    const { token, tokenHash, expiresAt } = issueToken(RESET_TOKEN_TTL_MS);
-    user.passwordResetTokenHash = tokenHash;
-    user.passwordResetExpiresAt = expiresAt;
-    await user.save();
-    await sendPasswordResetEmail(user, token);
+  if (user && !user.deletedAt) {
+    await sendPasswordReset(user);
   }
 
   req.flash("success", "If that email has an account, we've sent a password reset link.");
