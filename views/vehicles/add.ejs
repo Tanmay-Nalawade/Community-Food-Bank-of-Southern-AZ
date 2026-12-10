@@ -5,7 +5,7 @@
     <h1 class="auth-card__title">Add Vehicle</h1>
     <p class="auth-card__subtitle">Register a new motor pool vehicle.</p>
 
-    <form class="auth-form" action="/admin/vehicles/add" method="POST">
+    <form class="auth-form" action="/admin/vehicles/add" method="POST" enctype="multipart/form-data">
       <div class="auth-form__row">
         <div class="auth-form__group">
           <label class="auth-form__label" for="make">Make</label>
@@ -55,6 +55,12 @@
             required
           />
         </div>
+      </div>
+
+      <div class="auth-form__group">
+        <label class="auth-form__label" for="photo">Upload vehicle photo (optional)</label>
+        <input class="auth-form__input" type="file" id="photo" name="photo" accept="image/jpeg,image/png,image/webp" />
+        <p class="admin-hint">JPEG, PNG, or WebP; maximum 5 MB. An uploaded photo takes priority over a URL.</p>
       </div>
 
       <div class="auth-form__group">

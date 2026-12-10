@@ -10,6 +10,7 @@ const {
 } = require("../../services/keycafe/vehicleKeySync");
 const { notifyVehicleIssues } = require("../../services/email/issueNotifications");
 const { photoUrlSchema } = require("../../validators/vehicle");
+const { savePhoto, removePhoto } = require("../../services/vehiclePhotos");
 
 const BY_NAME = [["make", "ASC"], ["model", "ASC"]];
 
@@ -73,18 +74,30 @@ exports.postAddVehicle = async (req, res) => {
     return res.redirect("/admin/vehicles/add");
   }
 
+  let uploadedPhoto;
+  if (req.file) {
+    try {
+      uploadedPhoto = await savePhoto(req.file);
+    } catch (error) {
+      console.error("Vehicle photo upload failed:", error);
+      req.flash("error", error.message.startsWith("Choose ") ? error.message : "Could not save the vehicle photo.");
+      return res.redirect("/admin/vehicles/add");
+    }
+  }
+
   const newVehicle = Vehicle.build({
     make,
     model,
     year: year ? Number(year) : null,
     licensePlate,
-    photoUrl: (photoUrl || "").trim(),
+    photoUrl: uploadedPhoto || (photoUrl || "").trim(),
     currentMileage: Number(currentMileage),
   });
 
   try {
     newVehicle.keyCafeKeyId = await ensureVehicleKey(newVehicle);
   } catch (error) {
+    await removePhoto(uploadedPhoto);
     console.error("Failed to create KeyCafe key for new vehicle:", error);
     req.flash(
       "error",
@@ -103,6 +116,7 @@ exports.postAddVehicle = async (req, res) => {
   try {
     await newVehicle.save();
   } catch (error) {
+    await removePhoto(uploadedPhoto);
     if (error instanceof UniqueConstraintError) {
       req.flash("error", "A vehicle with that license plate already exists.");
       return res.redirect("/admin/vehicles/add");
@@ -112,6 +126,28 @@ exports.postAddVehicle = async (req, res) => {
 
   req.flash("success", `${newVehicle.make} ${newVehicle.model} added to the fleet.`);
   res.redirect(`/admin/vehicles/${newVehicle.id}`);
+};
+
+exports.updatePhoto = async (req, res) => {
+  const vehicle = await Vehicle.findByPk(req.params.id);
+  if (!vehicle) return renderError(res, 404, "Vehicle not found.");
+  if (!req.file) {
+    req.flash("error", "Choose a photo to upload.");
+    return res.redirect(`/admin/vehicles/${vehicle.id}`);
+  }
+  let photo;
+  try {
+    photo = await savePhoto(req.file);
+    vehicle.photoUrl = photo;
+    await vehicle.save({ fields: ["photoUrl"] });
+  } catch (error) {
+    await removePhoto(photo);
+    console.error("Vehicle photo upload failed:", error);
+    req.flash("error", error.message.startsWith("Choose ") ? error.message : "Could not save the vehicle photo.");
+    return res.redirect(`/admin/vehicles/${vehicle.id}`);
+  }
+  req.flash("success", "Vehicle photo updated.");
+  return res.redirect(`/admin/vehicles/${vehicle.id}`);
 };
 
 exports.index = async (req, res) => {
