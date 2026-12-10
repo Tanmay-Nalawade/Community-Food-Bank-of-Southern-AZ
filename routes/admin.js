@@ -4,6 +4,7 @@ const { requireAdmin } = require("../middleware/auth");
 const { wrapControllerAsync } = require("../utils/asyncHandler");
 const { validateBody, validateIdParams } = require("../middleware/validate");
 const { addVehicleSchema } = require("../validators/vehicle");
+const { parsePhoto } = require("../services/vehiclePhotos");
 const {
   updateReservationSchema,
   adminNotesSchema,
@@ -34,11 +35,13 @@ router.get("/vehicles/add", requireAdmin, adminVehicleController.getAddVehicle);
 router.post(
   "/vehicles/add",
   requireAdmin,
+  parsePhoto,
   validateBody(addVehicleSchema, { redirect: "/admin/vehicles/add" }),
   adminVehicleController.postAddVehicle,
 );
 router.get("/vehicles/:id", requireAdmin, adminVehicleController.show);
 router.put("/vehicles/:id", requireAdmin, adminVehicleController.update);
+router.post("/vehicles/:id/photo", requireAdmin, parsePhoto, adminVehicleController.updatePhoto);
 router.post(
   "/vehicles/:id/keycafe-key",
   requireAdmin,

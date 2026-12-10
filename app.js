@@ -5,6 +5,7 @@ const session = require("express-session");
 const SequelizeStore = require("connect-session-sequelize")(session.Store);
 const flash = require("connect-flash");
 const helmet = require("helmet");
+const { photoDirectory } = require("./services/vehiclePhotos");
 const engine = require("ejs-mate");
 
 const userRoutes = require("./routes/user");
@@ -65,6 +66,10 @@ app.use(
     },
   }),
 );
+app.use("/uploads/vehicles", (req, res, next) => {
+  if (!/^\/[0-9a-f-]{36}\.(jpg|png|webp)$/i.test(req.path)) return res.sendStatus(404);
+  next();
+}, express.static(photoDirectory, { dotfiles: "deny", index: false, fallthrough: false }));
 
 // Every static asset URL carries ?v=<this> (see views/layouts/boilerplate.ejs
 // and asset() below) so a year-long, "immutable" cache is safe: the moment
