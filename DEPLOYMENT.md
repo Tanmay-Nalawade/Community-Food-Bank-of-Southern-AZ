@@ -141,14 +141,18 @@ Everything the app stores is in its SQL Server database (accounts, vehicles, boo
 settings, login sessions); nothing is written to disk inside the container. Back it up with your
 usual SQL Server backups (e.g. a scheduled `BACKUP DATABASE cfb_motor_pool`).
 
-Vehicle photo uploads are stored separately from the database. On LINAPP01,
-mount `/opt/cfb/motorpool-data/vehicle-photos/` into the app container at
-`/app/uploads/vehicles/` and include the host directory in backups. The app
-container runs as the `node` user (UID 1000), which needs read and write access
-to the host directory. Set `VEHICLE_PHOTO_DIR` to an absolute writable path for
-non-container development. Uploaded photos are accessible to anyone who has
-their image URL, like existing external photo URLs. Replaced files remain on disk
-so backups and existing references are not broken; administrators can manage
+Vehicle photo uploads are stored separately from the database. Docker Compose
+mounts `/opt/cfb/motorpool-data/vehicle-photos/` on LINAPP01 at
+`/app/uploads/vehicles/` in the app container. Before starting the container,
+create the host directory and grant the container's `node` user (UID 1000) read
+and write access. Include the host directory in backups. Compose fails if the
+directory is missing, rather than creating it with incorrect ownership.
+
+For another Docker host, set `VEHICLE_PHOTO_HOST_DIR` in `.env` to an existing
+absolute directory. When running Node directly, set `VEHICLE_PHOTO_DIR` to an
+absolute writable path. Uploaded photos are accessible to anyone who has their
+image URL, like existing external photo URLs. Replaced files remain on disk so
+backups and existing references are not broken; administrators can manage
 unused files separately.
 
 ## Login lockout

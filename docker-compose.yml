@@ -44,12 +44,19 @@ services:
 
   app:
     build: .
+    volumes:
+      - type: bind
+        source: ${VEHICLE_PHOTO_HOST_DIR:-/opt/cfb/motorpool-data/vehicle-photos}
+        target: /app/uploads/vehicles
+        bind:
+          create_host_path: false
     ports:
       - "${PORT:-8080}:${PORT:-8080}"
     env_file:
       - .env
     environment:
       PORT: ${PORT:-8080}
+      VEHICLE_PHOTO_DIR: /app/uploads/vehicles
       # Inside the compose network the bundled DB is reached by service name,
       # not the localhost address .env uses for running the app on the host.
       # To use an existing SQL Server instead, set DOCKER_DB_HOST /
